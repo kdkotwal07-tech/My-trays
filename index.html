@@ -1,0 +1,66 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>My Trays</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{color-scheme:light dark;--bg:#eef3ee;--card:#fff;--ink:#14241b;--mute:#56685c;--leaf:#2f7d32;--stem:#8e2f6b;--line:#cfdbd1}
+@media(prefers-color-scheme:dark){:root{--bg:#101a14;--card:#19261e;--ink:#e6efe8;--mute:#9fb3a5;--leaf:#5cb860;--stem:#d77bb4;--line:#304236}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 ui-rounded,-apple-system,sans-serif;padding:calc(16px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom));max-width:560px;margin-inline:auto}
+h1{margin:0 0 12px;color:var(--stem)}h2{font-size:1.1rem;margin:24px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+label{display:block;color:var(--mute);margin-top:8px}
+input,select,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px;box-sizing:border-box;min-height:44px}
+input,select{width:100%}button{margin:8px 6px 0 0}.main{background:var(--leaf);border-color:var(--leaf);color:var(--bg);font-weight:600}
+progress{width:100%;accent-color:var(--leaf)}small{color:var(--mute)}
+</style></head><body>
+<h1>My Trays</h1>
+<div id="trays"></div>
+<h2>Sow a tray</h2>
+<form class="card" id="f">
+<label>Variety<select id="v"></select></label>
+<label>Tray name<input id="n" placeholder="Rack 1, tray A"></label>
+<label>Sowing date<input id="d" type="date" required></label>
+<label>Days in blackout<input id="b" type="number" min="0" required></label>
+<label>Days from sowing to harvest<input id="h" type="number" min="1" required></label>
+<button class="main">Add tray</button></form>
+<h2>Harvests</h2><div id="log"></div>
+<h2>Calendar and backup</h2>
+<button id="cal">Add dates to Calendar</button><button id="exp">Save backup</button>
+<label>Restore a backup<input id="imp" type="file" accept=".json,application/json"></label>
+<script>
+const V={Radish:[3,8],Broccoli:[3,10],Mustard:[3,9],Sunflower:[3,10],'Pea shoots':[3,11],Fenugreek:[3,10],Amaranth:[4,12],Other:[3,10]};
+const KEY='trays-v1',$=i=>document.getElementById(i);
+let data=[],ok=true;
+try{data=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){ok=false;alert('Saved data could not be read. Restore a backup.')}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data));ok=true}catch(e){alert('Could not save on this phone.')}};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const add=(s,n)=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()+n);return iso(d)};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const nice=s=>new Date(s+'T12:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+function draw(){
+const now=iso(new Date()),live=data.filter(t=>!t.done).sort((a,b)=>add(a.d,a.h).localeCompare(add(b.d,b.h)));
+$('trays').innerHTML=live.map(t=>{const age=Math.round((new Date(now+'T12:00')-new Date(t.d+'T12:00'))/864e5);
+const stage=age<0?'Not sown yet':age>=t.h?'Ready to harvest':age<t.b?'Blackout: keep covered and moist':'Under light: water today';
+return `<div class="card"><b>${esc(t.v)}</b> <small>${esc(t.n)}</small><br>${stage}<progress max="${t.h}" value="${Math.max(0,age)}"></progress><small>Sown ${nice(t.d)}, harvest ${nice(add(t.d,t.h))}</small><br><button data-h="${t.id}">Record harvest</button><button data-x="${t.id}">Delete</button></div>`}).join('')||'<p>No trays growing. Sow your first one below.</p>';
+$('log').innerHTML=data.filter(t=>t.done).reverse().map(t=>`<div class="card">${esc(t.v)}, ${t.g} g <small>on ${nice(t.done)} ${esc(t.n)}</small></div>`).join('')||'<p>No harvests yet.</p>'}
+$('v').innerHTML=Object.keys(V).map(k=>`<option>${k}</option>`).join('');
+const preset=()=>{[$('b').value,$('h').value]=V[$('v').value]};$('v').onchange=preset;preset();$('d').value=iso(new Date());
+$('f').onsubmit=e=>{e.preventDefault();data.push({id:Date.now(),v:$('v').value,n:$('n').value,d:$('d').value,b:+$('b').value,h:+$('h').value});save();$('n').value='';draw()};
+$('trays').onclick=e=>{const{h,x}=e.target.dataset,t=data.find(t=>t.id==(h||x));if(!t)return;
+if(h){const g=prompt('Harvest weight in grams');if(g===null||!(+g>=0)||!g.trim())return;t.g=+g;t.done=iso(new Date())}
+else{if(!confirm('Delete this tray?'))return;data=data.filter(a=>a!==t)}save();draw()};
+async function give(name,text,type){const file=new File([text],name,{type});
+if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]})}catch(e){}return}
+const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;a.click()}
+$('cal').onclick=()=>{const c=s=>s.replace(/-/g,''),stamp=new Date().toISOString().replace(/[-:]|\.\d+/g,'');
+const ev=(id,day,title,extra=[])=>['BEGIN:VEVENT','UID:'+id+'@mytrays','DTSTAMP:'+stamp,'DTSTART:'+c(day)+'T080000','DURATION:PT15M','SUMMARY:'+title,...extra,'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+title,'TRIGGER:PT0M','END:VALARM','END:VEVENT'];
+const L=data.filter(t=>!t.done).flatMap(t=>{const name=(t.v+' '+t.n).replace(/[\\;,]/g,' ');return[...(t.h>0?ev(t.id+'w',t.d,'Water '+name,['RRULE:FREQ=DAILY;COUNT='+t.h]):[]),...ev(t.id+'h',add(t.d,t.h),'Harvest '+name)]});
+if(!L.length)return alert('Add a tray first.');
+give('trays.ics',['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//mytrays//EN',...L,'END:VCALENDAR'].join('\r\n'),'text/calendar')};
+$('exp').onclick=()=>give('trays-backup-'+iso(new Date())+'.json',JSON.stringify(data),'application/json');
+$('imp').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());
+if(!Array.isArray(j)||!j.every(t=>Number.isFinite(t.id)&&/^\d{4}-\d\d-\d\d$/.test(t.d)&&Number.isFinite(t.h)&&Number.isFinite(t.b)&&(!t.done||(/^\d{4}-\d\d-\d\d$/.test(t.done)&&Number.isFinite(t.g)))))throw 0;
+if(confirm('Replace all current records with this backup?')){data=j;save();draw()}}catch(x){alert('That file is not a tray backup.')}e.target.value=''};
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+draw();
+</script></body></html>
