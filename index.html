@@ -16,6 +16,7 @@ progress{width:100%;accent-color:var(--leaf)}small{color:var(--mute)}
 <h1>My Trays</h1>
 <nav><button data-t="p0">Trays</button><button data-t="p1">Orders</button><button data-t="p2">Stock and money</button><button data-t="p3">Settings</button></nav>
 <section id="p0">
+<h2>Today</h2><div class="card" id="todo"></div>
 <div id="trays"></div>
 <h2>Sow a tray</h2>
 <form class="card" id="f">
@@ -33,7 +34,7 @@ progress{width:100%;accent-color:var(--leaf)}small{color:var(--mute)}
 <label>Variety<select id="ov"></select></label><label>Grams<input id="og" type="number" min="1" required></label>
 <label>Amount (₹)<input id="oa" type="number" min="0" step="any" required></label><label>Delivery date<input id="od" type="date" required></label>
 <button class="main">Add order</button></form><div id="orders"></div></section>
-<section id="p2" hidden><div class="card" id="sum"></div><h2>Seed stock</h2><div id="stock"></div>
+<section id="p2" hidden><div class="card" id="sum"></div><div class="card" id="months"></div><h2>Seed stock</h2><div id="stock"></div>
 <form class="card" id="sf"><label>Variety<select id="sv"></select></label><label>Grams bought<input id="sg" type="number" min="1" required></label><label>Price paid (₹)<input id="sc" type="number" min="0" step="any" required></label><button class="main">Add seed purchase</button></form>
 <h2>Other costs</h2><form class="card" id="cf"><label>What you bought<input id="cw" placeholder="Cocopeat, boxes" required></label><label>Amount (₹)<input id="ca" type="number" min="0" step="any" required></label><button class="main">Add cost</button></form><div id="money"></div></section>
 <section id="p3" hidden><h2>Varieties and prices</h2><form class="card" id="vf"><label>Name (an existing name updates it)<input id="vn" list="vl" required></label><datalist id="vl"></datalist>
@@ -66,10 +67,21 @@ const today=()=>iso(new Date()),sum=(a,k)=>a.reduce((n,x)=>n+(+x[k]||0),0),rs=n=
 const row=(html,list,id)=>`<div class="card">${html}<br><button data-del="${list}" data-id="${+id}">Delete</button></div>`;
 function options(){const o=Object.keys(V).map(k=>`<option>${esc(k)}</option>`).join('');for(const i of['v','ov','sv']){const was=$(i).value;$(i).innerHTML=o;if(V[was])$(i).value=was}$('vl').innerHTML=o}
 function drawFarm(){
+const now=today(),todo=[];
+data.filter(t=>!t.done).forEach(t=>{const name=esc(t.v+' '+t.n),age=Math.round((new Date(now+'T12:00')-new Date(t.d+'T12:00'))/864e5);
+if(age<0)return;if(age>=t.h)todo.push('Harvest '+name);else{todo.push('Water '+name);if(t.b&&age===t.b)todo.push('Move to light: '+name)}});
+F.orders.filter(o=>!o.done).forEach(o=>{const h=(V[o.v]||[])[1];
+if(o.date<=now)todo.push('Deliver to '+esc(o.c)+': '+esc(o.v)+', '+(+o.g)+' g');
+else if(h){const by=add(o.date,-h),grown=data.some(t=>!t.done&&t.v===o.v&&add(t.d,t.h)<=o.date);
+if(!grown)todo.push(by<now?`Too late to sow ${esc(o.v)} for ${esc(o.c)} unless you have some ready`:`Sow ${esc(o.v)} ${by===now?'today':'by '+nice(by)} for ${esc(o.c)}`)}});
+$('todo').innerHTML=todo.join('<br>')||'Nothing due today.';
+const M={},put=(d,k,n)=>{const m=String(d).slice(0,7);(M[m]=M[m]||{i:0,o:0})[k]+=+n||0};
+F.orders.filter(o=>o.paid).forEach(o=>put(o.paidOn||o.date,'i',o.amt));F.seeds.forEach(x=>put(x.date,'o',x.cost));F.costs.forEach(x=>put(x.date,'o',x.amt));
+$('months').innerHTML='<b>By month</b><br>'+(Object.keys(M).sort().reverse().map(m=>`${esc(new Date(m+'-15').toLocaleDateString('en-IN',{month:'short',year:'numeric'}))}: received ${rs(M[m].i)}, spent ${rs(M[m].o)}, profit ${rs(M[m].i-M[m].o)}`).join('<br>')||'No money recorded yet.');
 const inc=sum(F.orders.filter(o=>o.paid),'amt'),due=sum(F.orders.filter(o=>!o.paid),'amt'),out=sum(F.seeds,'cost')+sum(F.costs,'amt');
 $('sum').innerHTML=`<b>Profit so far: ${rs(inc-out)}</b><br>Received ${rs(inc)}, spent ${rs(out)}<br><small>Still to collect ${rs(due)}</small>`;
 $('stock').innerHTML=Object.keys(V).map(k=>{const b=F.seeds.filter(x=>x.v===k),used=sum(data.filter(t=>t.v===k),'s');if(!b.length&&!used)return'';const g=sum(b,'g'),h=data.filter(t=>t.v===k&&t.done);
-return `<div class="card">${esc(k)}: ${Math.round(g-used)} g left${g?`<br><small>Seed cost ${rs(sum(b,'cost')/g*100)} per 100 g</small>`:''}${h.length?`<br><small>Average harvest ${Math.round(sum(h,'g')/h.length)} g per tray</small>`:''}</div>`}).join('')||'<p>Add your first seed purchase below.</p>';
+return `<div class="card">${esc(k)}: ${Math.round(g-used)} g left${g-used<50?' <b>(running low)</b>':''}${g?`<br><small>Seed cost ${rs(sum(b,'cost')/g*100)} per 100 g</small>`:''}${h.length?`<br><small>Average harvest ${Math.round(sum(h,'g')/h.length)} g per tray</small>`:''}</div>`}).join('')||'<p>Add your first seed purchase below.</p>';
 $('money').innerHTML=F.seeds.map(x=>row(`${esc(x.v)} seed, ${+x.g} g, ${rs(x.cost)} <small>${esc(x.date)}</small>`,'seeds',x.id)).concat(F.costs.map(x=>row(`${esc(x.what)}, ${rs(x.amt)} <small>${esc(x.date)}</small>`,'costs',x.id))).join('');
 $('orders').innerHTML=[...F.orders].sort((a,b)=>(a.done-b.done)||String(a.date).localeCompare(b.date)).map(o=>row(`<b>${esc(o.c)}</b>: ${esc(o.v)}, ${+o.g} g, ${rs(o.amt)}<br><small>Deliver ${esc(o.date)}</small><br><button data-flip="done" data-id="${+o.id}">${o.done?'Delivered ✓':'Mark delivered'}</button><button data-flip="paid" data-id="${+o.id}">${o.paid?'Paid ✓':'Mark paid'}</button>`,'orders',o.id)).join('')||'<p>No orders yet.</p>';
 $('cl').innerHTML=[...new Set(F.orders.map(o=>o.c))].map(c=>`<option>${esc(c)}</option>`).join('');
@@ -83,11 +95,11 @@ const price=()=>{const p=(V[$('ov').value]||[])[2];if(p&&$('og').value)$('oa').v
 document.addEventListener('click',e=>{const{t,del,flip,id}=e.target.dataset;
 if(t)for(const p of['p0','p1','p2','p3'])$(p).hidden=p!==t;
 if(del&&confirm('Delete this record?')){F[del]=F[del].filter(x=>x.id!=id);keep()}
-if(flip){const o=F.orders.find(x=>x.id==id);o[flip]=!o[flip];keep()}});
+if(flip){const o=F.orders.find(x=>x.id==id);o[flip]=!o[flip];if(flip==='paid')o.paidOn=o.paid?today():'';keep()}});
 $('od').value=today();
 $('v').innerHTML='';options();
 const preset=()=>{[$('b').value,$('h').value]=V[$('v').value]};$('v').onchange=preset;preset();$('d').value=iso(new Date());
-$('f').onsubmit=e=>{e.preventDefault();data.push({id:Date.now(),v:$('v').value,n:$('n').value,d:$('d').value,b:+$('b').value,h:+$('h').value,s:+$('s').value});save();$('n').value='';draw()};
+$('f').onsubmit=e=>{e.preventDefault();data.push({id:Date.now(),v:$('v').value,n:$('n').value,d:$('d').value,b:+$('b').value,h:+$('h').value,s:+$('s').value});save();$('n').value='';$('s').value=0;draw()};
 $('trays').onclick=e=>{const{h,x}=e.target.dataset,t=data.find(t=>t.id==(h||x));if(!t)return;
 if(h){const g=prompt('Harvest weight in grams');if(g===null||!(+g>=0)||!g.trim())return;t.g=+g;t.done=iso(new Date())}
 else{if(!confirm('Delete this tray?'))return;data=data.filter(a=>a!==t)}save();draw()};
