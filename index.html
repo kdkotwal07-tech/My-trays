@@ -17,9 +17,10 @@ progress{width:100%;accent-color:var(--leaf)}small{color:var(--mute)}
 .track{display:flex;margin:8px 0}.track span{flex:1;text-align:center;font-size:.72rem;color:var(--mute);border-top:4px solid var(--line);padding-top:4px}
 .track .past{border-color:var(--leaf)}.track .on{border-color:var(--stem);color:var(--stem);font-weight:700}
 ol{padding-left:20px}li{margin:6px 0;color:var(--mute)}li.on{color:var(--ink);font-weight:600}textarea{font:inherit;width:100%;box-sizing:border-box;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--line)}.d0{background:var(--leaf)}.d1{background:#e39a14}.amt{float:right}
 </style></head><body>
 <h1>My Trays</h1>
-<nav><button data-t="p0">Trays</button><button data-t="p1">Orders</button><button data-t="p2">Stock and money</button><button data-t="p3">Settings</button></nav>
+<nav><button data-t="p0">Trays</button><button data-t="p4">Seed stock</button><button data-t="p1">Orders</button><button data-t="p2">Stock and money</button><button data-t="p3">Settings</button></nav>
 <section id="p0">
 <h2>Today</h2><div class="card" id="todo"></div>
 <div id="trays"></div>
@@ -38,14 +39,13 @@ ol{padding-left:20px}li{margin:6px 0;color:var(--mute)}li.on{color:var(--ink);fo
 <button class="main">Add tray</button></form></details>
 <h2>Harvests</h2><div id="log"></div>
 </section>
+<section id="p4" hidden><p id="counts"></p><label>Tray size for estimates<select id="tr"><option>10x20"</option><option>10x12"</option></select></label><label>Search<input id="find" type="search"></label><label><input id="mine" type="checkbox" style="width:auto;min-height:0"> Only seeds I have</label><div id="stock"></div></section>
 <section id="p1" hidden><h2>New order</h2><form class="card" id="of">
 <label>Customer<input id="oc" list="cl" required></label><datalist id="cl"></datalist>
 <label>Variety<select id="ov"></select></label><label>Grams<input id="og" type="number" min="1" required></label>
 <label>Amount (₹)<input id="oa" type="number" min="0" step="any" required></label><label>Delivery date<input id="od" type="date" required></label>
 <button class="main">Add order</button></form><div id="orders"></div></section>
-<section id="p2" hidden><div class="card" id="sum"></div><div class="card" id="months"></div><h2>Seed stock</h2><div id="stock"></div>
-<form class="card" id="sf"><label>Variety<select id="sv"></select></label><label>Grams bought<input id="sg" type="number" min="1" required></label><label>Price paid (₹)<input id="sc" type="number" min="0" step="any" required></label><button class="main">Add seed purchase</button></form>
-<h2>Other costs</h2><form class="card" id="cf"><label>What you bought<input id="cw" placeholder="Cocopeat, boxes" required></label><label>Amount (₹)<input id="ca" type="number" min="0" step="any" required></label><button class="main">Add cost</button></form><div id="money"></div></section>
+<section id="p2" hidden><div class="card" id="sum"></div><div class="card" id="months"></div><h2>Other costs</h2><form class="card" id="cf"><label>What you bought<input id="cw" placeholder="Cocopeat, boxes" required></label><label>Amount (₹)<input id="ca" type="number" min="0" step="any" required></label><button class="main">Add cost</button></form><div id="money"></div></section>
 <section id="p3" hidden><h2>Varieties and prices</h2><form class="card" id="vf"><label>Name (an existing name updates it)<input id="vn" list="vl" required></label><datalist id="vl"></datalist>
 <label>Days in blackout<input id="vb" type="number" min="0" required></label><label>Days to harvest<input id="vh" type="number" min="1" required></label><label>Selling price per 100 g (₹)<input id="vp" type="number" min="0" step="any" required></label><button class="main">Save variety</button></form><div id="vars"></div>
 <h2>Calendar and backup</h2>
@@ -55,6 +55,8 @@ ol{padding-left:20px}li{margin:6px 0;color:var(--mute)}li.on{color:var(--ink);fo
 <script>
 const V={Radish:[3,8],Broccoli:[3,10],Mustard:[3,9],Sunflower:[3,10],'Pea shoots':[3,11],Fenugreek:[4,8],Amaranth:[4,12],Other:[3,10]};
 const SOAK={Fenugreek:8,Sunflower:8,'Pea shoots':8},ST=['Soak','Sow','Germ','Dark','Grow','Ready','Done'],open=new Set();
+const REF={},openRows=new Set();let small=false;
+"Adzuki bean:150:450:3:10;Alfalfa:20:200:3:9;Amaranth:12:120:4:12;Amaranth (red garnet):12:120:4:12;Arugula:12:200:3:10;Barley grass:200:350:3:10;Basil (green):10:120:5:18;Basil (purple):10:110:5:20;Beet (bull's blood):35:200:5:16;Beet (golden):35:200:5:16;Beet (red):35:200:5:16;Borage:35:200:4:12;Broccoli:20:250:3:10;Buckwheat:120:400:3:10;Cabbage (green):20:220:3:10;Cabbage (red):20:220:3:10;Carrot:20:120:6:21;Cauliflower:20:220:3:10;Celery:10:100:6:20;Chard:35:200:5:15;Chia:20:200:3:10;Chickpea:200:450:3:10;Chives:25:100:8:21;Cilantro:35:180:6:18;Clover (red):20:200:3:10;Collard:20:220:3:10;Cress:15:220:3:10;Dill:25:130:6:18;Endive:15:180:3:12;Fennel:25:150:5:15;Fenugreek:60:300:4:8;Flax:30:200:3:10;Kale:20:220:3:10;Kohlrabi:20:230:3:10;Leek:30:110:7:18;Lemon balm:10:90:6:21;Lentil:150:350:3:10;Lettuce:10:150:3:12;Millet:60:200:3:10;Mizuna:15:220:3:10;Mung bean:200:500:3:8;Mustard:20:250:3:9;Nasturtium:100:250:5:14;Oat grass:200:350:3:10;Onion:30:120:6:18;Pak choi:20:250:3:10;Parsley:20:100:7:21;Pea shoots:250:500:3:11;Popcorn shoots:200:300:5:10;Quinoa:30:180:3:10;Radish:30:300:3:8;Radish (daikon):30:320:3:8;Radish (pink):30:300:3:8;Radish (purple):30:280:3:9;Sesame:25:150:3:10;Shiso:12:100:5:18;Sorrel:12:90:5:20;Sunflower:110:500:3:10;Tatsoi:20:220:3:10;Turnip:20:220:3:10;Watercress:10:150:4:12;Wheatgrass:200:400:3:10".split(';').forEach(r=>{const[n,a,y,b,h]=r.split(':');REF[n]=[+a,+y];if(!V[n])V[n]=[+b,+h]});
 const D={...V},KEY='trays-v1',$=i=>document.getElementById(i);
 let data=[],ok=true,qty=1;
 try{data=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){ok=false;alert('Saved data could not be read. Restore a backup.')}
@@ -67,13 +69,24 @@ function draw(){
 const now=iso(new Date()),live=data.filter(t=>!t.done).sort((a,b)=>add(a.d,a.h).localeCompare(add(b.d,b.h)));
 $('trays').innerHTML=live.map(card).join('')||'<p>No trays growing.</p>';cost();
 $('log').innerHTML=data.filter(t=>t.done).reverse().map(t=>`<div class="card">${esc(t.v)}, ${t.scrap?'scrapped':t.g+' g'} <small>on ${nice(t.done)} ${esc(t.n)}</small></div>`).join('')||'<p>No harvests yet.</p>';drawFarm()}
-const FK='farm-v1',blank=()=>({seeds:[],costs:[],orders:[],vars:{}});
+const FK='farm-v1',blank=()=>({adj:{},ref:{},seeds:[],costs:[],orders:[],vars:{}});
 let F=blank();try{F={...F,...JSON.parse(localStorage.getItem(FK))}}catch(e){alert('Saved stock and orders could not be read. Restore a backup.')}
 Object.assign(V,F.vars);
 const keep=()=>{try{localStorage.setItem(FK,JSON.stringify(F))}catch(e){alert('Could not save on this phone.')}draw()};
 const today=()=>iso(new Date()),sum=(a,k)=>a.reduce((n,x)=>n+(+x[k]||0),0),rs=n=>'₹'+Math.round(n).toLocaleString('en-IN');
 const row=(html,list,id)=>`<div class="card">${html}<br><button data-del="${list}" data-id="${+id}">Delete</button></div>`;
-function options(){const o=Object.keys(V).map(k=>`<option>${esc(k)}</option>`).join('');for(const i of['v','ov','sv']){const was=$(i).value;$(i).innerHTML=o;if(V[was])$(i).value=was}$('vl').innerHTML=o}
+function options(){const o=Object.keys(V).sort().map(k=>`<option>${esc(k)}</option>`).join('');for(const i of['v','ov']){const was=$(i).value;$(i).innerHTML=o;if(V[was])$(i).value=was}$('vl').innerHTML=o}
+const have=v=>sum(F.seeds.filter(x=>x.v===v),'g')+(+F.adj[v]||0)-sum(data.filter(t=>t.v===v),'s'),stock=v=>Math.max(0,Math.round(have(v)*10)/10);
+const ref=v=>F.ref[v]||REF[v]||[30,200],perTray=(v,sm)=>ref(v).map(n=>Math.round(n*(sm?.6:1)));
+const amount=g=>g>=1000?+(g/1000).toFixed(2)+' kg':g+' g';
+function drawStock(){const names=Object.keys(V).sort(),n=[0,0,0];
+const html=names.map((v,i)=>{const g=stock(v),[need,yl]=perTray(v,small),trays=Math.floor(g/need),level=g>=100?0:g>0?1:2;n[level]++;
+return `<details class="card" data-v="${esc(v)}" ${openRows.has(v)?'open':''}><summary><span class="dot d${level}"></span> <b>${esc(v)}</b> <span class="amt">${g?amount(g):'0 g'}</span>${g?`<br><small>${trays?`~${trays} tray${trays>1?'s':''}, ~${amount(trays*yl)} expected yield`:`Not enough for a full tray (${need} g)`}</small>`:''}</summary>
+<label>Grams<input class="gm" type="number" inputmode="decimal" min="0" step="any"></label><label>Price paid ₹ (optional, used when adding)<input class="pr" type="number" inputmode="decimal" min="0" step="any"></label>
+<button class="main" data-act="add">Add</button><button data-act="set">Set</button><button data-act="zero">Reset to zero</button><br><small class="pv"></small>
+<label>Seed per 10x20 tray (g)<input class="rs" type="number" min="1" step="any" value="${ref(v)[0]}"></label><label>Yield per 10x20 tray (g)<input class="ry" type="number" min="0" step="any" value="${ref(v)[1]}"></label><button data-act="ref">Save estimates</button></details>`}).join('');
+$('stock').innerHTML=html;$('counts').textContent=`${n[0]} with 100 g or more, ${n[1]} under 100 g, ${n[2]} empty`;filter()}
+function filter(){const q=$('find').value.toLowerCase(),only=$('mine').checked;for(const d of $('stock').children)d.hidden=!d.dataset.v.toLowerCase().includes(q)||(only&&!stock(d.dataset.v))}
 function drawFarm(){
 const now=today(),todo=[];
 data.filter(t=>!t.done).forEach(t=>{const name=esc(t.v+' '+t.n),age=Math.round((new Date(now+'T12:00')-new Date(t.d+'T12:00'))/864e5);
@@ -88,25 +101,34 @@ F.orders.filter(o=>o.paid).forEach(o=>put(o.paidOn||o.date,'i',o.amt));F.seeds.f
 $('months').innerHTML='<b>By month</b><br>'+(Object.keys(M).sort().reverse().map(m=>`${esc(new Date(m+'-15').toLocaleDateString('en-IN',{month:'short',year:'numeric'}))}: received ${rs(M[m].i)}, spent ${rs(M[m].o)}, profit ${rs(M[m].i-M[m].o)}`).join('<br>')||'No money recorded yet.');
 const inc=sum(F.orders.filter(o=>o.paid),'amt'),due=sum(F.orders.filter(o=>!o.paid),'amt'),out=sum(F.seeds,'cost')+sum(F.costs,'amt');
 $('sum').innerHTML=`<b>Profit so far: ${rs(inc-out)}</b><br>Received ${rs(inc)}, spent ${rs(out)}<br><small>Still to collect ${rs(due)}</small>`;
-$('stock').innerHTML=Object.keys(V).map(k=>{const b=F.seeds.filter(x=>x.v===k),used=sum(data.filter(t=>t.v===k),'s');if(!b.length&&!used)return'';const g=sum(b,'g'),h=data.filter(t=>t.v===k&&t.done&&!t.scrap);
-return `<div class="card">${esc(k)}: ${Math.round(g-used)} g left${g-used<50?' <b>(running low)</b>':''}${g?`<br><small>Seed cost ${rs(sum(b,'cost')/g*100)} per 100 g</small>`:''}${h.length?`<br><small>Average harvest ${Math.round(sum(h,'g')/h.length)} g per tray</small>`:''}</div>`}).join('')||'<p>Add your first seed purchase below.</p>';
+drawStock();
 $('money').innerHTML=F.seeds.map(x=>row(`${esc(x.v)} seed, ${+x.g} g, ${rs(x.cost)} <small>${esc(x.date)}</small>`,'seeds',x.id)).concat(F.costs.map(x=>row(`${esc(x.what)}, ${rs(x.amt)} <small>${esc(x.date)}</small>`,'costs',x.id))).join('');
 $('orders').innerHTML=[...F.orders].sort((a,b)=>(a.done-b.done)||String(a.date).localeCompare(b.date)).map(o=>row(`<b>${esc(o.c)}</b>: ${esc(o.v)}, ${+o.g} g, ${rs(o.amt)}<br><small>Deliver ${esc(o.date)}</small><br><button data-flip="done" data-id="${+o.id}">${o.done?'Delivered ✓':'Mark delivered'}</button><button data-flip="paid" data-id="${+o.id}">${o.paid?'Paid ✓':'Mark paid'}</button>`,'orders',o.id)).join('')||'<p>No orders yet.</p>';
 $('cl').innerHTML=[...new Set(F.orders.map(o=>o.c))].map(c=>`<option>${esc(c)}</option>`).join('');
 $('vars').innerHTML=Object.entries(V).map(([k,a])=>`<div class="card">${esc(k)} <small>blackout ${+a[0]} days, harvest ${+a[1]} days, ${a[2]?rs(a[2])+' per 100 g':'no price'}</small></div>`).join('')}
 const submit=(id,fn)=>$(id).onsubmit=e=>{e.preventDefault();fn();e.target.reset();options();preset();$('od').value=today();keep()};
 submit('of',()=>F.orders.push({id:Date.now(),c:$('oc').value.trim(),v:$('ov').value,g:+$('og').value,amt:+$('oa').value,date:$('od').value,paid:false,done:false}));
-submit('sf',()=>F.seeds.push({id:Date.now(),v:$('sv').value,g:+$('sg').value,cost:+$('sc').value,date:today()}));
 submit('cf',()=>F.costs.push({id:Date.now(),what:$('cw').value,amt:+$('ca').value,date:today()}));
 submit('vf',()=>{const k=$('vn').value.trim().replace(/[<>&"]/g,'');if(k&&k!=='__proto__')V[k]=F.vars[k]=[+$('vb').value,+$('vh').value,+$('vp').value]});
 const price=()=>{const p=(V[$('ov').value]||[])[2];if(p&&$('og').value)$('oa').value=Math.round(p*$('og').value/100)};$('og').oninput=$('ov').onchange=price;
 document.addEventListener('click',e=>{const{t,del,flip,id}=e.target.dataset;
-if(t)for(const p of['p0','p1','p2','p3'])$(p).hidden=p!==t;
+if(t)for(const p of['p0','p1','p2','p3','p4'])$(p).hidden=p!==t;
 if(del&&confirm('Delete this record?')){F[del]=F[del].filter(x=>x.id!=id);keep()}
 if(flip){const o=F.orders.find(x=>x.id==id);o[flip]=!o[flip];if(flip==='paid')o.paidOn=o.paid?today():'';keep()}});
 $('od').value=today();
+$('find').oninput=$('mine').onchange=filter;$('tr').onchange=()=>{small=$('tr').selectedIndex===1;drawStock()};
+$('stock').addEventListener('toggle',e=>{const v=e.target.dataset.v;e.target.open?openRows.add(v):openRows.delete(v)},true);
+$('stock').oninput=e=>{if(!e.target.matches('.gm'))return;const d=e.target.closest('details'),g=+e.target.value||0;d.querySelector('.pv').textContent=`After adding: ${amount(stock(d.dataset.v)+g)}. After setting: ${amount(g)}.`};
+$('stock').onclick=e=>{const act=e.target.dataset.act;if(!act)return;const d=e.target.closest('details'),v=d.dataset.v,val=c=>d.querySelector(c).value,g=+val('.gm'),adj=+F.adj[v]||0,now=have(v);
+if(act==='ref'){if(!(+val('.rs')>0))return alert('Enter seed per tray.');F.ref[v]=[+val('.rs'),+val('.ry')||0]}
+else if(act==='zero'){if(!confirm('Reset '+v+' stock to zero?'))return;F.adj[v]=adj-now}
+else{if(val('.gm')===''||!(g>=0))return alert('Enter grams.');
+if(act==='set')F.adj[v]=adj+g-now;else{if(!g)return;const debt=Math.max(0,-now);
+if(val('.pr')!==''){F.seeds.push({id:Date.now(),v,g,cost:+val('.pr'),date:today()});F.adj[v]=adj+debt}else F.adj[v]=adj+g+debt}}
+keep()};
 $('v').innerHTML='';options();
-const preset=()=>{[$('b').value,$('h').value]=V[$('v').value];$('k').value=SOAK[$('v').value]||0;cost()};$('v').onchange=preset;preset();$('d').value=iso(new Date());
+const fill=()=>{$('s').value=perTray($('v').value,$('z').selectedIndex===1)[0];cost()};
+const preset=()=>{[$('b').value,$('h').value]=V[$('v').value];$('k').value=SOAK[$('v').value]||0;fill()};$('v').onchange=preset;$('z').onchange=fill;preset();$('d').value=iso(new Date());
 function stage(t){if(t.stage!=null)return t.stage;const a=Math.floor((new Date(today()+'T12:00')-new Date(t.d+'T12:00'))/864e5);return a<0?1:a>=t.h?5:a>=t.b?4:a>=Math.ceil(t.b/2)?3:2}
 function card(t){const at=stage(t),age=Math.round((new Date(today()+'T12:00')-new Date(t.d+'T12:00'))/864e5),ready=add(t.d,t.h),g=Math.ceil(t.b/2),id=+t.id;
 const lines=[['Soaking',t.k?t.k+' h in water':'Not needed'],['Sowing',nice(t.d)],['Germination',nice(t.d)+' to '+nice(add(t.d,g))+', covered'],['Blackout',nice(add(t.d,g))+' to '+nice(add(t.d,t.b))+', weighted'],['Growing',nice(add(t.d,t.b))+' to '+nice(ready)+', light and air'],['Ready to harvest',nice(ready)],['Harvested','After all stages']];
@@ -119,9 +141,9 @@ function cost(){const v=$('v').value,m=$('d').value.slice(0,7),n=data.filter(t=>
 $('cost').innerHTML=`<b>Cost breakdown</b><div class="row">Other costs per tray this month<b>${rs(per)}</b></div><div class="row">Seed (${g} g × ₹${rate.toFixed(2)})<b>${rate?rs(g*rate):'No purchase yet'}</b></div><div class="row"><b>Cost per tray</b><b>${rs(per+g*rate)}</b></div>`}
 $('s').oninput=$('d').onchange=cost;
 for(const[i,n]of[['less',-1],['more',1]])$(i).onclick=()=>{qty=Math.max(1,qty+n);$('qt').textContent=qty;cost()};
-$('f').onsubmit=e=>{e.preventDefault();let c=Math.max(0,...data.map(t=>+String(t.code||'').slice(1)||0));const k=+$('k').value;
+$('f').onsubmit=e=>{e.preventDefault();const need=(+$('s').value||0)*qty;if(need>stock($('v').value)&&!confirm(`This uses ${need} g but stock shows ${stock($('v').value)} g. Sow anyway?`))return;let c=Math.max(0,...data.map(t=>+String(t.code||'').slice(1)||0));const k=+$('k').value;
 for(let i=0;i<qty;i++)data.push({id:Date.now()+i,code:'T'+(++c),v:$('v').value,n:$('n').value,z:$('z').value.split(' ')[0],d:$('d').value,k,b:+$('b').value,h:+$('h').value,s:+$('s').value,note:$('note').value,stage:k?0:1});
-save();$('n').value=$('s').value=$('note').value='';qty=1;$('qt').textContent=1;$('add').open=false;draw()};
+save();$('n').value=$('note').value='';qty=1;$('qt').textContent=1;$('add').open=false;draw();fill()};
 $('trays').addEventListener('toggle',e=>{const i=+e.target.dataset.id;e.target.open?open.add(i):open.delete(i)},true);
 $('trays').onclick=e=>{const{next,scrap,x,ics,share}=e.target.dataset,t=data.find(t=>t.id==(next||scrap||x||ics||share));if(!t)return;
 if(ics)return calendar(t.id);
