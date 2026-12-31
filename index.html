@@ -21,7 +21,7 @@ ol{padding-left:20px}li{margin:6px 0;color:var(--mute)}li.on{color:var(--ink);fo
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.grid .card{margin:0;text-align:left}.big{display:block;font-size:1.25rem;font-weight:700}.neg{color:#c62828}table{width:100%;border-collapse:collapse;font-size:.85rem}td,th{padding:4px;text-align:right;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left}
 </style><link rel="stylesheet" href="theme.css"><meta name="theme-color" content="#04100c"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"></head><body>
 <h1>My Trays</h1>
-<nav><button data-t="p0">Trays</button><button data-t="p4">Seed stock</button><button data-t="p1">Business</button><button data-t="p5">Insights</button><button data-t="p3">Settings</button></nav>
+<nav><button data-t="p0">Trays</button><button data-t="p4">Seed stock</button><button data-t="p1">Business</button><button data-t="p5">Insights</button><button data-t="p6">Resources</button><button data-t="p3">Settings</button></nav>
 <section id="p0">
 <h2>Today</h2><div class="card" id="todo"></div>
 <div id="trays"></div>
@@ -43,6 +43,7 @@ ol{padding-left:20px}li{margin:6px 0;color:var(--mute)}li.on{color:var(--ink);fo
 <section id="p4" hidden><p id="counts"></p><label>Tray size for estimates<select id="tr"><option>10x20"</option><option>10x12"</option></select></label><label>Search<input id="find" type="search"></label><label><input id="mine" type="checkbox" style="width:auto;min-height:0"> Only seeds I have</label><div id="stock"></div></section>
 <section id="p1" hidden><div id="head" hidden><div class="card" id="sum"></div><div class="card" id="months"></div></div></section>
 <section id="p5" hidden></section>
+<section id="p6" hidden></section>
 <section id="p3" hidden><h2>Varieties and prices</h2><form class="card" id="vf"><label>Name (an existing name updates it)<input id="vn" list="vl" required></label><datalist id="vl"></datalist>
 <label>Days in blackout<input id="vb" type="number" min="0" required></label><label>Days to harvest<input id="vh" type="number" min="1" required></label><label>Selling price per 100 g (₹)<input id="vp" type="number" min="0" step="any" required></label><button class="main">Save variety</button></form><div id="vars"></div>
 <h2>Calendar and backup</h2>
@@ -105,7 +106,7 @@ $('vars').innerHTML=Object.entries(V).map(([k,a])=>`<div class="card">${esc(k)} 
 const submit=(id,fn)=>$(id).onsubmit=e=>{e.preventDefault();fn();e.target.reset();options();preset();keep()};
 submit('vf',()=>{const k=$('vn').value.trim().replace(/[<>&"]/g,'');if(k&&k!=='__proto__')V[k]=F.vars[k]=[+$('vb').value,+$('vh').value,+$('vp').value]});
 document.addEventListener('click',e=>{const{t,del,flip,id}=e.target.dataset;
-if(t)for(const p of['p0','p1','p3','p4','p5'])$(p).hidden=p!==t;
+if(t)for(const p of['p0','p1','p3','p4','p5','p6'])$(p).hidden=p!==t;
 if(del&&confirm('Delete this record?')){F[del]=F[del].filter(x=>x.id!=id);keep()}
 if(flip){const o=F.orders.find(x=>x.id==id);o[flip]=!o[flip];if(flip==='paid')o.paidOn=o.paid?today():'';keep()}});
 $('find').oninput=$('mine').onchange=filter;$('tr').onchange=()=>{small=$('tr').selectedIndex===1;drawStock()};
@@ -160,4 +161,4 @@ if(!Array.isArray(j)||!j.every(t=>Number.isFinite(t.id)&&/^\d{4}-\d\d-\d\d$/.tes
 if(confirm('Replace all current records with this backup?')){data=j;F=f;for(const k in V)delete V[k];Object.assign(V,D,F.vars);save();options();preset();keep()}}catch(x){alert('That file is not a tray backup.')}e.target.value=''};
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 draw();
-</script><script src="biz.js"></script><script src="insights.js"></script><script src="ui.js"></script><script src="guide.js"></script></body></html>
+</script><script src="biz.js"></script><script src="insights.js"></script><script src="ui.js"></script><script src="guide.js"></script><script src="learn.js"></script></body></html>
