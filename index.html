@@ -160,4 +160,4 @@ if(!Array.isArray(j)||!j.every(t=>Number.isFinite(t.id)&&/^\d{4}-\d\d-\d\d$/.tes
 if(confirm('Replace all current records with this backup?')){data=j;F=f;for(const k in V)delete V[k];Object.assign(V,D,F.vars);save();options();preset();keep()}}catch(x){alert('That file is not a tray backup.')}e.target.value=''};
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 draw();
-</script><script src="biz.js"></script><script src="insights.js"></script><script src="ui.js"></script></body></html>
+</script><script src="biz.js"></script><script src="insights.js"></script><script src="ui.js"></script><script src="guide.js"></script></body></html>
