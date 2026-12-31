@@ -19,7 +19,7 @@ progress{width:100%;accent-color:var(--leaf)}small{color:var(--mute)}
 ol{padding-left:20px}li{margin:6px 0;color:var(--mute)}li.on{color:var(--ink);font-weight:600}textarea{font:inherit;width:100%;box-sizing:border-box;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--line)}.d0{background:var(--leaf)}.d1{background:#e39a14}.amt{float:right}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.grid .card{margin:0;text-align:left}.big{display:block;font-size:1.25rem;font-weight:700}.neg{color:#c62828}table{width:100%;border-collapse:collapse;font-size:.85rem}td,th{padding:4px;text-align:right;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left}
-</style></head><body>
+</style><link rel="stylesheet" href="theme.css"><meta name="theme-color" content="#04100c"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"></head><body>
 <h1>My Trays</h1>
 <nav><button data-t="p0">Trays</button><button data-t="p4">Seed stock</button><button data-t="p1">Business</button><button data-t="p5">Insights</button><button data-t="p3">Settings</button></nav>
 <section id="p0">
@@ -160,4 +160,4 @@ if(!Array.isArray(j)||!j.every(t=>Number.isFinite(t.id)&&/^\d{4}-\d\d-\d\d$/.tes
 if(confirm('Replace all current records with this backup?')){data=j;F=f;for(const k in V)delete V[k];Object.assign(V,D,F.vars);save();options();preset();keep()}}catch(x){alert('That file is not a tray backup.')}e.target.value=''};
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 draw();
-</script><script src="biz.js"></script><script src="insights.js"></script></body></html>
+</script><script src="biz.js"></script><script src="insights.js"></script><script src="ui.js"></script></body></html>
